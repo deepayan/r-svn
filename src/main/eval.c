@@ -7637,6 +7637,7 @@ static SEXP bcEval_loop(struct bcEval_locals *ploc)
 		    break;
 		case CTXT_NEXT:
 		    locals = recover_loop_locals(0, FALSE);
+		    BC_CHECK_SIGINT();
 		    break;
 		}
 	    }
@@ -8242,6 +8243,7 @@ static SEXP bcEval_loop(struct bcEval_locals *ploc)
 	SEXP value = BINDING_VALUE(cell);
 	R_varloc_t loc;
 	if (value == R_UnboundValue ||
+	    value == R_MissingArg ||
 	    TYPEOF(value) == PROMSXP) {
 	    value = EnsureLocal(symbol, rho, &loc);
 	    if (loc.cell == NULL)

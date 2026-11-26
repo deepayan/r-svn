@@ -688,7 +688,7 @@ A @samp{Language} field can be used to indicate if the package
 documentation is not in English: this should be a comma-separated list
 of standard (not private use or grandfathered) @abbr{IETF} language tags as
 currently defined by RFC 5646
-(@uref{https://www.rfc-editor.org/rfc/rfc5646}, see also
+(@uref{https://www.rfc-editor.org/info/rfc5646/}, see also
 @uref{https://en.wikipedia.org/wiki/IETF_language_tag}), i.e., use
 language subtags which in essence are 2-letter ISO 639-1
 (@uref{https://en.wikipedia.@/org/wiki/ISO_639-1}) or 3-letter ISO
@@ -1528,7 +1528,7 @@ Data files can have one of three types as indicated by their extension:
 plain @R{} code (@file{.R} or @file{.r}), tables (@file{.tab},
 @file{.txt}, or @file{.csv}, see @code{?data} for the file formats, and
 note that @file{.csv} is @strong{not} the standard@footnote{e.g.@:
-@uref{https://www.rfc-editor.org/rfc/rfc4180}.} CSV format), or
+@uref{https://www.rfc-editor.org/info/rfc4180/}.} CSV format), or
 @code{save()} images (@file{.RData} or @file{.rda}).  The files should
 not be hidden (have names starting with a dot).  Note that @R{} code
 should be if possible ``self-sufficient'' and not make use of extra
@@ -3439,12 +3439,14 @@ The files and directories are checked for sufficient permissions
 
 @item
 The files are checked for binary executables, using a suitable version
-of @command{file} if available@footnote{A suitable @command{file.exe} is
-part of the Windows toolset: it checks for @command{gfile} if a suitable
-@command{file} is not found: the latter is available in the @I{OpenCSW}
-collection for Solaris at @uref{https://www.opencsw.org/}.  The source
-repository is @uref{https://astron.com/pub/file/}.}.  (There may be
-rare false positives.)
+of the @command{file} command-line utility if available@footnote{A
+suitable @command{file.exe} is part of the Windows toolset, but minimal
+Linux environments such as Alpine Linux may not have @command{file}
+pre-installed.
+The source repository is @uref{https://astron.com/pub/file/}.
+Command @command{gfile} (from the now-historical @I{OpenCSW} collection
+for Solaris at @uref{https://www.opencsw.org/}) is tried if a suitable
+@command{file} is not found.}.  (There may be rare false positives.)
 
 @item
 The @file{DESCRIPTION} file is checked for completeness, and some of its
@@ -5004,10 +5006,11 @@ the POSIX standard.  Nor did Solaris support @samp{$(@var{cmd})}.}
 @command{ash} (@uref{https://en.wikipedia.org/wiki/Almquist_shell},
 a `lightweight shell with few builtins) or derivatives such as @command{dash}.
 Beware of assuming that all the POSIX command-line utilities are
-available, especially on Windows where only a subset (which has changed
-by version of @file{Rtools}) is provided for use with @R{}.  One
-particular issue is the use of @command{echo}, for which two behaviours
-are allowed
+available, especially in minimal Linux environments (e.g., Alpine Linux
+does not have @command{file} pre-installed) or on Windows where only a
+subset (which has changed by version of @file{Rtools}) is provided for
+use with @R{}. One particular issue is the use of @command{echo}, for
+which two behaviours are allowed
 (@uref{https://pubs.opengroup.org/onlinepubs/9699919799/utilities/echo.html})
 and both have occurred as defaults on @R{} platforms: portable
 applications should use neither @option{-n} (as the first argument) nor
@@ -15201,9 +15204,16 @@ Some functions useful in implementing new alternate representation
 @eapihdr R_ext/Altrep.h
 The class of an @I{ALTREP} object is identified by a class name symbol and a
 package name symbol; these can be retrieved using
-@code{R_altrep_class_name} and @code{R_altrep_class_package},
+@code{R_altrep_class_name} and @code{R_altrep_class_package}.
 @eapifun R_altrep_class_name
 @eapifun R_altrep_class_package
+When an @I{ALTREP} object is unserialized, its class is looked up by these
+two symbols, loading the namespace of the named package if necessary,
+and the class's @code{Unserialize} or @code{UnserializeEX} method is
+called with the state and attributes read from the stream.  The stream
+may be corrupt or crafted, so the state need not be what the class's
+@code{Serialized_state} method produced: these methods should check its
+type and length before using it and signal an error if it is malformed.
 The function @code{ALTREP_CLASS} is also available but is not likely to
 be needed and may be removed.  The type and contents of the value
 returned by @code{ALTREP_CLASS} are subject to change.

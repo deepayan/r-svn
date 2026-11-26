@@ -3375,7 +3375,7 @@ Debian/Ubuntu world: see also
 @I{TrueType} versions of @I{Monotype} fonts such as @I{Arial} and Times New Roman.
 Another useful set of fonts is the `liberation' @I{TrueType} fonts available
 at
-@uref{https://pagure.io/liberation-fonts},@footnote{@code{ttf-liberation}
+@uref{https://pagure.io/liberation-fonts/},@footnote{@code{ttf-liberation}
 in Debian/Ubuntu.} which cover the Latin, Greek and Cyrillic alphabets
 plus a fair range of signs.  These share metrics with @I{Arial}, Times New
 Roman and Courier New, and contain fonts rather similar to the first two
@@ -3435,7 +3435,7 @@ future---@command{configure} warns when it is used.
 Library @code{libdeflate} (@url{https://github.com/ebiggers/libdeflate})
 is used by @code{memCompress()} and @code{memDecompress()} if available.
 
-The Zstandard compression library and its headers are required.  It
+The @I{Zstandard} compression library and its headers are required.  It
 might be named @code{libzstd}@footnote{install Linux package
 @code{libzstd-dev} or @code{libzstd-devel}.} or be part of a package
 including the @command{zstd} utilities.
@@ -3679,7 +3679,7 @@ time.
 
 @strong{NB:} For decades@footnote{The level 3 routines were added in
 1988.  A 2001 `standard' is available at
-@uref{https://www.netlib.org/blas/blast-forum/blas-report.pdf}.} the set
+@uref{https://netlib.org/blas/blast-forum/blas-report.pdf}.} the set
 of BLAS routines was unchanged: this changed in Jan 2025 when routines
 such as @code{dgemmtr} were added as part of LAPACK 3.12.1 and used in
 some low-level LAPACK routines.  This complicates the idea of swapping
@@ -3923,9 +3923,9 @@ MKL="-L$@{MKL_LIB_PATH@} -lmkl_gf_lp64 -lmkl_core -lmkl_sequential"
 @noindent
 The option @option{--with-lapack} is used since @I{MKL} contains a tuned
 copy of LAPACK (often older than the current version) as well as the
-@acronym{BLAS} (@pxref{LAPACK}).  Also, it does not at the time of
-writing contain the BLAS functions such as @code{dgemmtr} and so to
-be used with LAPACK 3.12.1 included in @R{} 4.5.0 and later needs @R{}
+@acronym{BLAS} (@pxref{LAPACK}).  Also, prior to version 2026.2.0
+it did not contain the BLAS functions such as @code{dgemmtr} and so to
+be used with LAPACK 3.12.1 (as included in @R{} 4.5.0 and later) needed @R{}
 configured with @option{--with-2025blas}.
 
 Threaded @I{MKL} may be used by replacing the line defining the variable
@@ -3957,8 +3957,8 @@ but @code{configure} includes tests which may discover some errors such as a
 failure to set the correct @abbr{OpenMP} and @I{MKL} interface layer.
 
 Note that the Debian/Ubuntu distribution can be quite old (for example
-@code{2020.4} in mid-2026 when @code{2026.1} was current): this can be
-important for the LAPACK version included.
+@code{2020.4} in late 2026 when @code{2026.2} was current): this can be
+important for the LAPACK version included (and for other changes).
 
 @noindent
 The default number of threads will be chosen by the @abbr{OpenMP} software, but
@@ -5374,7 +5374,7 @@ builds work.  This has been far rarer since macOS 13.
 
 The default security settings can make it difficult to install Apple
 packages which have not been `notarized'@footnote{See
-@uref{https://developer.apple.com/documentation/xcode/notarizing_macos_software_before_distribution}.}
+@uref{https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution}.}
 by Apple.  And not just packages, as this has been seen for executables
 contained in tarballs/@I{zipfiles} (for example, for @command{pandoc}).
 Usually one can use @samp{Open With} (Control/right/two-finger-click in
@@ -5454,8 +5454,8 @@ SHLIB_FCLDFLAGS="-Wl,-dylib -Wl,-headerpad_max_install_names -Wl,-undefined -Wl,
 @end example
 in @file{config.site}.
 
-Currently (Oct 2026) this successfully builds @R{} and all but one
-@acronym{CRAN} package (although a score or so fail their checks).
+Currently (Nov 2026) this successfully builds @R{} and all
+@acronym{CRAN} packages (although a score or so fail their checks).
 
 @node Cairo graphics
 @subsection Cairo graphics
@@ -5712,7 +5712,7 @@ in the use of @code{NA} @emph{vs} @code{NaN} and a substantial number of
 @node OpenBLAS (macOS)
 @subsubsection @I{OpenBLAS}
 
-@R{} has been built on @cputype{arm64} using @I{OpenBLAS} 0.3.29 (sources
+@R{} has been built on @cputype{arm64} using @I{OpenBLAS} 0.3.34 (sources
 from @uref{https://github.com/OpenMathLib/OpenBLAS/releases}) by
 symlinking @file{/opt/OpenBLAS/lib/libopenblas.dylib} to
 @file{lib/libRblas.dylib} (see @ref{Shared BLAS}).
