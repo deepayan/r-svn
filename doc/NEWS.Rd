@@ -8,18 +8,15 @@
 \section{\Rlogo Changes in R-devel}{
   \subsection{Significant User-Visible Changes}{
     \itemize{
-      \item \code{read.dcf()} and \code{write.dcf()} now treat \abbr{DCF}
-      files (such as package \file{DESCRIPTION} and repository
-      \file{PACKAGES} files) as \abbr{UTF-8}, as required by the Debian
-      control file format.  \code{read.dcf()} returns values in
-      \abbr{UTF-8} and \code{write.dcf()} always writes \abbr{UTF-8}
-      regardless of the session locale; bytes which are not valid
-      \abbr{UTF-8} are preserved by escaping them as \samp{<xx>} rather
-      than being re-encoded via a \samp{Encoding} field.  As a
-      consequence, the \code{useBytes} argument of \code{write.dcf()} is
-      ignored, and non-\abbr{UTF-8} \file{DESCRIPTION} files (e.g. those
-      declaring \samp{Encoding: latin1}) are no longer re-encoded on
-      reading.
+      \item \acronym{DCF} files such as package \file{DESCRIPTION} and
+      repository \file{PACKAGES} files are now treated as \abbr{UTF-8},
+      as required by the Debian control file format.  \code{read.dcf()}
+      and \code{write.dcf()} substitute bytes which are not valid
+      \abbr{UTF-8} by hex codes (\samp{<xx>}).  The \code{useBytes}
+      argument of \code{write.dcf()} is ignored.  An \samp{Encoding}
+      field in the \file{DESCRIPTION} file is no longer used to
+      re-encode the other fields when installing the package.
+      %(\code{packageDescription()} currently still re-encodes.)
 
       \item Fixing \code{rbinom()}, see \PR{19049} below, to reproduce
       old results needs \code{RNGkind()} to get a new \code{binom.kind}
@@ -150,17 +147,47 @@
       the case of a long latin1 encoded string among smaller UTF-8 and ASCII
       encoded ones, thanks to \I{Kevin Ushey}'s report and patch in \PR{19329}.
 
-      \item Using \code{structure()} to add a \code{"factor"} class no
-      longer ensures that numeric codes are given integer storage mode.
-
       \item \code{format(<chr>)}, \code{encodeString()}, etc, have become
       considerably faster in some cases, thanks to \I{Kevin Ushey}'s
       \PR{19338}.
+
+      \item As documented, the formula interface of \code{free1way()}
+      interprets ordered grouping factors as unordered ones.  The
+      corresponding \code{model.frame()} and \code{model.matrix()}
+      methods now also return unordered groups and corresponding
+      treatment contrasts.  The same applies to blocks.
+
+      \item \code{uniroot()} gets a new argument \code{eps =
+	.Machine$double.eps}, the \emph{relative} convergence tolerance which
+      was previously hard coded (in C).  Additionally, a negative tolerance
+      such as \code{uniroot(fn, ...., tol = -1)} now means to run \code{maxiter}
+      root finding iterations without any convergence check.  Also, the
+      function \code{fn()} is called once less now, getting `f(root)` from C.
+
+      \item New primitive functions \code{logaddexp}, \code{logsubexp},
+      and \code{logsumexp}, fulfilling the wish of \I{Ben Bolker} in
+      \PR{18651}.  \code{logaddexp} and \code{logsubexp} compute the
+      logarithm of the sum or difference of two positive real numbers
+      given their logarithms.  They are internally S3 and S4 generic,
+      belonging to the \code{Ops} group.  \code{logsumexp} computes the
+      logarithm of the sum of a set of real numbers given their signs
+      and the logarithms of their absolute values.  It is internally S3
+      and S4 generic, belonging to the \code{Summary} group.
+
+      \item The \code{useDynLib()} directive in \file{NAMESPACE} files
+      gains arguments \code{.useDynamicLookup} and \code{.forceSymbols}
+      (logical flags), which have the same effect as calling
+      \code{R_useDynamicSymbols()} and \code{R_forceSymbols()} in the
+      package's initialization routine.
     }
   }
 
   \subsection{Installation on a Unix-Alike}{
     \itemize{
+      \item \command{configure} now checks that \command{find} is
+      available, as building \R otherwise fails without an informative
+      error message.
+
       \item Installing \R (creating \file{libR.pc}) no longer fails with a
       \command{sed} error when the new \option{--package-metadata} linker flag
       is involved; an \samp{s}-command delimiter other than \samp{:} was needed
@@ -202,7 +229,22 @@
 
       \item \command{R CMD check} now \samp{NOTE}s packages listed more
       than once in a dependency field other than to give a version
-      range, e.g., \samp{Imports: utils, stats, utils}.
+      range, e.g., \samp{Imports: utils, stats, utils} (\PR{19256}).
+
+      \item \command{R CMD check} can now be told to skip checking for
+      differences from example reference output by setting the
+      environment variable \env{_R_CHECK_RDIFF_EXAMPLES_} to a false
+      value; useful for extra checks (e.g., \option{--run-donttest}
+      or \sQuote{\I{noSuggests}}) where differences are expected.
+
+      \item \command{R CMD check} can optionally (and enabled by
+      \option{--as-cran}) report help pages listing \samp{\arguments}
+      without a \samp{\usage} declaration by setting the environment
+      variable \env{_R_CHECK_RD_CONTENTS_USAGE_} to a true value.
+      The related customization variable \env{_R_CHECK_RD_CONTENTS_VALUE_}
+      (already available since \R 4.6.0, but not enabled by default)
+      controls the reporting of missing \samp{\value} sections, see
+      \code{RShowDoc("R-ints#Tools")}.
     }
   }
 
@@ -212,6 +254,9 @@
       substitute \code{attributes}' names \code{".Dim", ".Dimnames", ".Names", ".Tsp", ".Label"}
       in favour of the respective \code{"dim", "dimnames", "names", "tsp", "levels"}
       names.
+
+      \item Using \code{structure()} to add a \code{"factor"} class no
+      longer ensures that numeric codes are given integer storage mode.
 
       \item S4 classes \code{"standardGeneric"},
       \code{"standardGenericWithTrace"}, and
@@ -236,6 +281,15 @@
       they are effectively unused.\cr
       \cr
       For details, see \code{deprecated?methods}.
+
+      \item Passing a name (rather than a character string) as
+      \code{component} to \code{model.extract()}, as in
+      \code{model.extract(\var{mf}, weights)}, is deprecated.  The warning
+      recommends \code{model.response()}, \code{model.weights()} or
+      \code{model.offset()} for those three components;
+      \code{model.extract(\var{mf}, "weights")} now also uses
+      \code{model.weights()}.
+      (\PR{19366}, with analysis and patch by \I{Ashish Tiwari})
     }
   }
 
@@ -588,7 +642,7 @@
       for the report.
 
       \item More explanation and examples on row/column creation via
-      subassignments such as \code{<data.frame>$newcol[i] <- val},
+      \I{subassignments} such as \code{<data.frame>$newcol[i] <- val},
       along the report and discussions in \PR{18364}, notably by \I{Gabe
 	Becker} and \I{Suharto Anggono}.
 
@@ -606,6 +660,47 @@
       with Caps Lock on. Thanks to report and patches in \PR{19081} by
       \I{Trevor Davis}.
 
+      \item Hexadecimal constants of subnormal numbers such as
+      \code{c(0x1p-1024, 0x1p-1074)} are correctly parsed now (instead of
+      \dQuote{underflowing} to \code{0}). Thanks to \I{Kevin Ushey}'s
+      report and patch in \PR{19342}.
+
+      \item \code{strptime(x, format)} again sets a missing month also at
+      the beginning of year, when possible, e.g., from \code{"\%Y \%U \%w"}.
+      In such cases, it no longer warns when inferring non-\code{NA}
+      date-times.
+
+      \item Large definitions (e.g., masks, patterns, groups) on
+      \code{pdf()} device were truncated, generating invalid PDF output
+      (\PR{19323}). Thanks to \I{Gilles Colling}.
+
+      \item In \code{fisher.test()}'s 2 by 2 case, estimate and confidence
+      intervals get more accurate by applying better convergence tolerances
+      when calling \code{uniroot()}, thus fixing \PR{19293} thanks to
+      \I{Naoyuki Umetani}.  Additionally fixes error of e.g.,
+      \code{fisher.test(matrix(c(2e6,1,1,2e6), 2), conf.level = .999)}.
+
+      \item \code{graphics::xspline()} and \code{grid::grid.xspline()}
+      now error on zero-length \code{shape}, thus avoiding segfaults
+      reported in \PR{19408} and \PR{19409}. Thanks to \I{Adam Berkeš}.
+
+      \item \code{grid.newpage(clearGroups = TRUE)} now properly
+      releases groups (as in \code{grid::grid.group()}) on a graphics
+      device that supports graphics engine version exactly equal to
+      \code{R_GE_group}.  Fixes \PR{19295}.  Thanks to \I{Trevor Davis}.
+
+      \item \code{dev.next()}, \code{dev.prev()}, \code{dev.set()} and
+      \code{dev.off()} now signal an error when \code{which} is not a
+      device number in the range 1 to 63.  Previously, a negative
+      \code{which} in \code{dev.next()} or \code{dev.set()} read out of
+      bounds and could segfault (\PR{19283}. Thanks to \I{Trevor Davis}). 
+
+      \item \code{dev.capabilities()} on a \code{postscript()} device now
+      reports \code{patterns}, \code{clippingPaths}, \code{masks},
+      \code{compositing}, \code{transformations} and \code{paths} as
+      \code{FALSE} (unsupported) rather than \code{NA} (unknown).
+      Thanks to \I{Trevor Davis} for the report and patch (\PR{19296}).
+      
     }
   }
 }
@@ -633,7 +728,7 @@
   \subsection{Bug Fixes}{
     \itemize{
       \item \code{unzip(., unzip = "internal")} no longer leaks the zip
-      handle on error, thanks to \I{Kevin Ushey}, see \PR{19233}
+      handle on error, thanks to \I{Kevin Ushey}, see \PR{19233}.
 
       \item The internal method of \code{untar()} now checks the whole path
       of every member, so that a final component of \code{".."} or \code{"~"}
@@ -662,6 +757,24 @@
       and \code{/./}) also when they were percent-encoded.  On Windows,
       converts \code{\\} to the \code{/} path separator.  Paths that
       include \code{\%00} are rejected.
+
+      \item \code{[dpq]wilcox(*, m, n)} no longer re-use hashed values when
+      (vector) \code{m} or \code{n} is decreasing, fixing \PR{19375}
+      reported with patch by \I{Tasuku Kobayashi}.
+
+      \item \command{R CMD Rd2pdf} (thus PDF manuals) did not show
+      hyphens in \samp{\\doi} link text. (\PR{19377}, by \I{Marco Maier})
+
+      \item \code{`[[<-`} (or \code{el(x) <- v}) without a subscript on a
+      call, formula or pairlist now signals an error, fixing \PR{19396} by
+      \I{Adam Berkeš}.
+
+      \item \code{predict(periodicSpline(..), deriv = -1)} errors instead
+      of segfaulting, thanks to \I{Naoyuki Umetani}'s \PR{19402}.
+
+      \item \code{print(1.2e-313)} and similar \code{format()}ting of
+      subnormal numbers now also work correctly on \samp{musl aarch64}
+      platforms, fixing \PR{19312} thanks to \I{Jeroen Ooms}'s report.
     }
   }
 }
@@ -946,7 +1059,7 @@
 
       \item \code{read.dcf()} now recognizes lines starting with
       \samp{#} as comment lines.  By \I{Dirk Eddelbuettel}, \I{Laurent
-      Gatto} and \I{Hugo Gruson}.
+      Gatto} and \I{Hugo Gruson} (\PR{18903}).
 
       \item \code{tcltk::tclVersion()} now only optionally includes the
       \sQuote{patch level}, as Tcl full versions can be of the form
@@ -980,7 +1093,7 @@
       be auto-generated from \I{bibentries} in bibliographic databases
       in R or BibTeX formats.
       See
-      \code{\link{RShowDoc}("R-exts#Bibliographic-citations-and-references")}
+      \code{RShowDoc("R-exts#Bibliographic-citations-and-references")}
       for more information.
 
       \item Arguments to \code{loadNamespace()} which will be ignored

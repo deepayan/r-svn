@@ -4219,7 +4219,6 @@ stopifnot(!bindingIsLocked("out", environment()))
 ## replaced the first
 
 
-
 ## unzip(*, unzip = "internal") leaks the zip handle on error -- PR#19233
 le <- function(x, n) writeBin(as.integer(x), raw(), size = n, endian = "little")
 entries <- as.raw(c(0x01, 0x00, 0x00, 0xff, 0, 0, 0, 0))
@@ -4238,6 +4237,7 @@ if(dir.exists(dfd <- "/dev/fd")) withAutoprint({
 })          # ^^^^^^^
 unlink(zipfile)
 ## n2 - n1 was 50 in R <= 4.6.2
+
 
 ## parse error after a #line directive read a freed srcfile -- PR#19255
 local({
@@ -4605,7 +4605,6 @@ local({
 ## B's column was named A, with a warning; L:x:y overflowed the buffer, in R <= 4.6.2
 
 
-
 ## an error in a clipping path function left the PDF device locked -- PR#19335
 pdf(tf <- tempfile(fileext = ".pdf"))
 plot.new()
@@ -4620,7 +4619,138 @@ unlink(tf)
 ## dev.off() warned "Killing locked device" in R <= 4.6.*
 
 
+## parse() hexadecimal constants with a binary exponent below -1023 -- PR#19942
+x <- c(2^-1024, 2^-1040, 2^-1074, 3 * 2^-1074, 2^-1074, 2^-1074)
+stopifnot(identical(as.numeric(c("0x1p-1024", "0x1p-1040", "0x1p-1074",
+                                 "0x1.8p-1073", "0x0.8p-1073", "0x1.8p-1075")),
+                    x),
+          identical(0x1p-1074, 2^-1074),
+          identical(as.numeric("0x1p-1075"), 0), # a tie, to even
+          identical(as.numeric(sprintf("%a", x)), x))
+## gave 0 in R <= 4.6.x, so also the round trip where "%a" gives 0x1p-1074
 
+
+## model.extract(*, <name>) is deprecated in favour of a string, r-dev-day#167
+mf <- model.frame(dist ~ speed, data = cars, subset = speed < 10,
+                  weights = speed, offset = log(speed), z = log(dist))
+for(cmp in c("response", "weights", "offset", "z", "nonexistent")) {
+    rs <- eval(substitute(model.extract(mf, CMP), list(CMP = cmp))) # NB: warnings would error (warn=2)
+    expr <-    substitute(model.extract(mf, CMP), list(CMP = as.name(cmp)))
+    ww <-         tryCatch(eval(expr), warning = identity)
+    rn <- suppressWarnings(eval(expr))
+    stopifnot(inherits(ww, "deprecatedWarning"),
+              grepl(if(cmp %in% c("response", "weights", "offset"))
+                        paste0("model.", cmp, "()") else paste0('"', cmp, '"'),
+                    conditionMessage(ww), fixed = TRUE),
+              identical(rn, rs))
+}
+stopifnot(identical(unname(model.extract(mf, "weights")), model.weights(mf)),
+          identical(names (model.extract(mf, "weights")), rownames(mf)),
+          identical(unname(model.extract(mf, "offset")),  model.offset(mf)),
+          is.null(model.extract(mf, "nonexistent")))
+## bare names were accepted silently in R <= 4.6.x
+
+
+## arithmetic and window() for "ts" where time() rounds the start or end of the series -- PR#18909
+d <- ts(1:711, frequency = 2*pi)                  # tsp(d)[2] is 114.0000096, time(d)[711] is 114
+x <- ts(1:10, start = 1.000009, frequency = 2*pi) # time(x)[1] is 1
+h <- ts(1:4, frequency = 1e6)                     # all(time(h) == 1)
+stopifnot(exprs = {
+    identical(d - d, ts(integer(711), frequency = 2*pi))
+    identical(x + x, ts(2L*(1:10), start = 1.000009, frequency = 2*pi))
+    identical(window(d), d)
+    identical(window(x), x)
+    identical(window(h), h)
+    identical(c(window(h, frequency = 5e5)), c(1L, 3L))
+    identical(c(window(d, start = 113)), 705:711)
+    identical(c(window(d, end = 114)), 1:711) # 'end' may be time(d)[711], as before
+})
+## gave infinite recursion errors in R 4.3.0 -- 4.6.x
+
+
+## seek() on a gzfile() connection, when reading and when writing -- PR#16427
+x <- charToRaw(paste(format(sin(1:20000)), collapse = "\n"))
+n <- length(x)
+tf <- tempfile(fileext = ".gz")
+con <- gzfile(tf, "wb")
+writeBin(x, con)
+seek(con, n + 40000) # pads with zero bytes
+writeBin(x[1:100], con)
+close(con)
+con <- gzfile(tf, "rb")
+seek(con, 50000)
+y1 <- readBin(con, "raw", 100)
+seek(con, 1000) # backwards, by rewinding
+y2 <- readBin(con, "raw", 100)
+seek(con, n - 1100, origin = "current")
+y3 <- readBin(con, "raw", 40200)
+close(con)
+unlink(tf)
+stopifnot(identical(y1, x[50001:50100]),
+          identical(y2, x[1001:1100]),
+          identical(y3, c(raw(40000), x[1:100])))
+## gave "invalid or incomplete compressed data" resp. a corrupt file in R <= 4.6.x
+
+
+## fisher.test accuracy of root-finder based results -- PR#19293
+FTd11d <- function(d, ...) fisher.test(matrix(c(d,1,1,d), 2), ...)[c("conf.int", "estimate")]
+lFT <- lapply(setNames(,c(3:10)), FTd11d)
+cbind(est =   vapply(lFT, `[[`,   1.23,   "estimate"),
+      ci95= t(vapply(lFT, `[[`, c(lo.95 = 1, hi.95=2), "conf.int"))) -> mFT
+mFT
+mFT9 <- cbind( # from dput(signif(mFT, 9))
+    est = c(6.40831966, 10.9073274, 16.6031279, 23.4960906,
+            31.5864239, 40.8742512, 51.3596493, 63.0426685),
+    lo.95 = c(0.211735595, 0.45474022, 0.800356356, 1.2503229,
+              1.80555783, 2.46658063, 3.23370612, 4.10713591),
+    hi.95 = c(626.243531, 978.987777, 1410.23024, 1919.97092,
+              2508.20982, 3174.94695, 3920.18232, 4743.91592))
+          all.equal(unname(mFT9), unname(mFT), tolerance = 0) # 1.077e-9
+stopifnot(all.equal(unname(mFT9), unname(mFT), tolerance = 8e-9))
+## The upper CI values were quite (~ 7%) off: all.eq gave 0.0318  in R <= 4.6.2
+(FT9999.5e5 <- FTd11d(5e5, conf.level = .9999))# ~ 1s CPU time
+stopifnot(all.equal(c(FT9999.5e5$conf.int), c(3698705457, 4.999833e15),
+                    tolerance = 2e-7)) # 9.89e-8
+## gave error uniroot(.): f() values ... not of opposite sign
+
+
+## dev.next(), dev.prev(), dev.set() and dev.off() with 'which' not in 1:63
+## PR#19283
+pdf(NULL); d <- dev.cur()
+for(w in c(-2147483647L, -1L, 0L, 64L))
+    for(f in list(dev.next, dev.prev, dev.set, dev.off))
+        assertErrV(f(w))
+dl <- dev.list() # other devices may be open
+stopifnot(identical(dev.cur(), d),
+          dev.next(1L) == min(dl), dev.next(63L) == min(dl),
+          dev.prev(1L) == max(dl), dev.prev(63L) %in% dl,
+          dev.set(d) == d)
+dev.off(d)
+## negative 'which' read before the start of an internal array,
+## and could segfault, in R <= 4.6.2
+
+## postscript() reports the features it does not support as FALSE, not NA
+postscript(tf <- tempfile(fileext = ".ps"))
+cap <- dev.capabilities(c("patterns", "clippingPaths", "masks", "compositing",
+                          "transformations", "paths"))
+dev.off(); unlink(tf)
+stopifnot(vapply(cap, isFALSE, NA))
+## were all NA ("unknown") in R <= 4.6.2
+
+## unserialize() dropped the S4 bit of environments -- PR#19416
+x <- asS4(new.env())
+attr(x, "a") <- 1
+lockEnvironment(x)
+for(v in 2:3)
+    for(a in c(FALSE, TRUE)) {
+        y <- unserialize(serialize(list(x, x, new.env()), NULL,
+                                   ascii = a, version = v))
+        stopifnot(isS4(y[[1]]), identical(y[[1]], y[[2]]),
+                  identical(attr(y[[1]], "a"), 1),
+                  environmentIsLocked(y[[1]]), !isS4(y[[3]]))
+    }
+## isS4() was FALSE after the round trip in R <= 4.6.2
+  
 ## keep at end
 rbind(last =  proc.time() - .pt,
       total = proc.time())

@@ -792,7 +792,9 @@ build_exclude <- function(allfiles, pkgdir, pkgname) {
                                 file.path(ddir, "*.RData"),
                                 file.path(pkgname, "R", "sysdata.rda")))
             messageLog(Log, "re-saving image files")
-            resaveRdaFiles(files)
+            compress <- if (.package_depends_on_R_at_least(pkgname, "4.7.0"))
+                        "auto" else c("gzip", "bzip2", "xz")
+            resaveRdaFiles(files, compress)
             rdas <- checkRdaFiles(files)
             if (any(rdas$compress == "zstd")) {
                 fixup_R_dep(pkgname, "4.5")
@@ -1224,7 +1226,7 @@ build_exclude <- function(allfiles, pkgdir, pkgname) {
             allfiles <- substring(allfiles, 3L)  # drop './'
             vers  <- get_serialization_version(allfiles)
             need350 <- names(vers[vers >= 3L])
-            if (length(need350)) {
+            if (!hasDep350 && length(need350)) {
                 fixup_R_dep(pkgname, "3.5.0")
                 msg <- paste("WARNING: Added dependency on R >= 3.5.0 because",
                              "serialized objects in serialize/load version 3",
