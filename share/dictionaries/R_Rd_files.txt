@@ -102,6 +102,7 @@ equalities
 equidistribution
 equiprobable
 estimability
+exponentials
 expositional
 extremum
 eyepoint
@@ -326,10 +327,12 @@ unabbreviated
 unabsorbed
 unadjusted
 unallocated
+uncached
 uncalibrated
 unclassed
 unclosed
 uncompiled
+underflowing
 underflows
 undifferenced
 undirectional

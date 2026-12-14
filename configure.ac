@@ -711,6 +711,13 @@ if test "${WHICH}" = which ; then
   AC_MSG_ERROR([[which is required but missing]])
 fi
 
+## 'find' (from findutils) is used to build R,
+##  e.g. when installing the 'translations' package
+AC_CHECK_PROG(HAVE_FIND, find, yes, no)
+if test "${HAVE_FIND}" != yes ; then
+  AC_MSG_ERROR([[find is required but missing]])
+fi
+
 ## Make
 : ${MAKE=make}
 AC_SUBST(MAKE)
@@ -3446,6 +3453,9 @@ if test "${ac_cv_sizeof_size_t}" = 4; then
 fi
 if test "${USE_INCLUDED_LIBINTL}" = "yes"; then
   AC_MSG_WARN([Using the bundled libintl is deprecated.])
+fi
+if test -z "${r_cv_prog_cc_m}"; then
+  AC_MSG_WARN([No way was found to determine C dependencies, so incremental builds may be incomoplete.])
 fi
 
 

@@ -2543,14 +2543,10 @@ SEXP R_execMethod(SEXP op, SEXP rho)
 
     /* copy the bindings of the special dispatch variables in the top
        frame of the generic call to the new frame */
+    defineVar(R_dot_Generic, R_findVarInFrame(rho, R_dot_Generic), newrho);
+    defineVar(R_dot_Method , R_findVarInFrame(rho, R_dot_Method ), newrho);
+    defineVar(R_dot_target , R_findVarInFrame(rho, R_dot_target ), newrho);
     defineVar(R_dot_defined, R_findVarInFrame(rho, R_dot_defined), newrho);
-    defineVar(R_dot_Method, R_findVarInFrame(rho, R_dot_Method), newrho);
-    defineVar(R_dot_target, R_findVarInFrame(rho, R_dot_target), newrho);
-
-    /* copy the bindings for .Generic and .Methods.  We know (I think)
-       that they are in the second frame, so we could use that. */
-    defineVar(R_dot_Generic, R_findVar(R_dot_Generic, rho), newrho);
-    defineVar(R_dot_Methods, R_findVar(R_dot_Methods, rho), newrho);
 
     /* Find the calling context.  Should be R_GlobalContext unless
        profiling has inserted a CTXT_BUILTIN frame. */
@@ -7637,6 +7633,7 @@ static SEXP bcEval_loop(struct bcEval_locals *ploc)
 		    break;
 		case CTXT_NEXT:
 		    locals = recover_loop_locals(0, FALSE);
+		    BC_CHECK_SIGINT();
 		    break;
 		}
 	    }
@@ -8242,6 +8239,7 @@ static SEXP bcEval_loop(struct bcEval_locals *ploc)
 	SEXP value = BINDING_VALUE(cell);
 	R_varloc_t loc;
 	if (value == R_UnboundValue ||
+	    value == R_MissingArg ||
 	    TYPEOF(value) == PROMSXP) {
 	    value = EnsureLocal(symbol, rho, &loc);
 	    if (loc.cell == NULL)
